@@ -8,12 +8,14 @@ from loguru import logger
 load_dotenv()
 
 PROJECT_NAME = os.getenv("PROJECT_NAME", "Loan Default Prediction")
+TARGET_COLUMN = os.getenv("TARGET_COLUMN", "Status")
 
 RANDOM_STATE = int(os.getenv("RANDOM_STATE", "42"))
-
 TEST_SIZE = float(os.getenv("TEST_SIZE", "0.2"))
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+
+
 
 # Paths
 PROJ_ROOT = Path(__file__).resolve().parents[1]
@@ -24,11 +26,19 @@ RAW_DATA_PATH = PROJ_ROOT / os.getenv("RAW_DATA", "data/raw/Loan_Default.csv")
 
 INTERIM_DATA_DIR = PROJ_ROOT / os.getenv("INTERIM_DATA", "data/interim")
 
-PROCESSED_DATA_DIR = PROJ_ROOT / os.getenv("PROCESSED_DATA", "data/processed")
+PROCESSED_DATA_PATH = PROJ_ROOT / os.getenv(
+    "PROCESSED_DATA_FILE",
+    "data/processed/loan_default_processed.csv",
+)
 
 EXTERNAL_DATA_DIR = PROJ_ROOT / os.getenv(
     "EXTERNAL_DATA",
     "data/external",
+)
+
+PREPROCESSOR_PATH = PROJ_ROOT / os.getenv(
+    "PREPROCESSOR_FILE",
+    "models/preprocessor.joblib",
 )
 
 MODELS_DIR = PROJ_ROOT / os.getenv("MODEL_DIR", "models")
@@ -42,7 +52,7 @@ FIGURES_DIR = REPORTS_DIR / "figures"
 for directory in [
     DATA_DIR,
     INTERIM_DATA_DIR,
-    PROCESSED_DATA_DIR,
+    PROCESSED_DATA_PATH.parent,
     MODELS_DIR,
     REPORTS_DIR,
     FIGURES_DIR,
@@ -99,3 +109,13 @@ if LOG_LEVEL.upper() not in VALID_LOG_LEVELS:
 
 if RAW_DATA_PATH.suffix.lower() != ".csv":
     raise ValueError("RAW_DATA must point to a CSV file.")
+
+if PROCESSED_DATA_PATH.suffix.lower() != ".csv":
+    raise ValueError(
+        "PROCESSED_DATA_FILE must point to a CSV file."
+    )
+
+if PREPROCESSOR_PATH.suffix.lower() != ".joblib":
+    raise ValueError(
+        "PREPROCESSOR_FILE must point to a .joblib file."
+    )
