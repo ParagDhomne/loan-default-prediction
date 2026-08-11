@@ -15,6 +15,7 @@ TEST_SIZE = float(os.getenv("TEST_SIZE", "0.2"))
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 
+XGBOOST_THRESHOLD = 0.40
 
 
 # Paths
@@ -30,6 +31,8 @@ PROCESSED_DATA_PATH = PROJ_ROOT / os.getenv(
     "PROCESSED_DATA_FILE",
     "data/processed/loan_default_processed.csv",
 )
+
+PROCESSED_DATA_DIR = PROCESSED_DATA_PATH.parent
 
 EXTERNAL_DATA_DIR = PROJ_ROOT / os.getenv(
     "EXTERNAL_DATA",
@@ -118,4 +121,15 @@ if PROCESSED_DATA_PATH.suffix.lower() != ".csv":
 if PREPROCESSOR_PATH.suffix.lower() != ".joblib":
     raise ValueError(
         "PREPROCESSOR_FILE must point to a .joblib file."
+    )
+
+
+MODEL_PATH = PROJ_ROOT / os.getenv(
+    "MODEL_FILE",
+    "models/logistic_regression_model.joblib",
+)
+
+if MODEL_PATH.suffix.lower() != ".joblib":
+    raise ValueError(
+        "MODEL_FILE must point to a .joblib file."
     )

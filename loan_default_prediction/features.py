@@ -58,19 +58,18 @@ def split_features_target(
 
     return X, y
 
-
 def identify_feature_types(
     df: pd.DataFrame,
 ) -> tuple[list[str], list[str]]:
     logger.info("Identifying numerical and categorical features...")
 
     numerical_features = list(
-    df.select_dtypes(include="number").columns
+        df.select_dtypes(include="number").columns
     )
 
     categorical_features = list(
         df.select_dtypes(
-            include=["object", "category"]
+            include=["object", "string", "category"]
         ).columns
     )
 
@@ -90,10 +89,11 @@ def identify_feature_types(
         f"{categorical_features}"
     )
 
-    logger.success("Feature identification completed successfully.")
+    logger.success(
+        "Feature identification completed successfully."
+    )
 
     return numerical_features, categorical_features
-
 
 def create_preprocessor(
     numerical_features: list[str],
