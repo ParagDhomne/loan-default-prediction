@@ -2,13 +2,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from loan_default_prediction import predict as predict_module
 from loan_default_prediction.predict import (
     load_model,
     load_preprocessor,
     predict_loan,
     predict_new_loan,
 )
-
 
 class MockPreprocessor:
     """Mock preprocessor for testing prediction logic."""
@@ -23,23 +23,53 @@ class MockModel:
     def predict_proba(self, data: np.ndarray) -> np.ndarray:
         return np.array([[0.8, 0.2]])
 
-
-def test_load_model() -> None:
+def test_load_model(tmp_path, monkeypatch) -> None:
     """Test that the XGBoost model can be loaded."""
+    model_path = tmp_path / "xgboost.joblib"
+    model_path.touch()
+
+    mock_model = MockModel()
+
+    monkeypatch.setattr(
+        predict_module,
+        "MODEL_PATH",
+        model_path,
+    )
+
+    monkeypatch.setattr(
+        predict_module.joblib,
+        "load",
+        lambda path: mock_model,
+    )
+
     model = load_model()
 
-    assert model is not None
+    assert model is mock_model
     assert hasattr(model, "predict_proba")
 
-
-def test_load_preprocessor() -> None:
+def test_load_preprocessor(tmp_path, monkeypatch) -> None:
     """Test that the preprocessor can be loaded."""
+    preprocessor_path = tmp_path / "preprocessor.joblib"
+    preprocessor_path.touch()
+
+    mock_preprocessor = MockPreprocessor()
+
+    monkeypatch.setattr(
+        predict_module,
+        "PREPROCESSOR_PATH",
+        preprocessor_path,
+    )
+
+    monkeypatch.setattr(
+        predict_module.joblib,
+        "load",
+        lambda path: mock_preprocessor,
+    )
+
     preprocessor = load_preprocessor()
 
-    assert preprocessor is not None
+    assert preprocessor is mock_preprocessor
     assert hasattr(preprocessor, "transform")
-
-
 def test_predict_loan() -> None:
     """Test loan prediction with mock model and preprocessor."""
     model = MockModel()
