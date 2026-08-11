@@ -14,10 +14,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.14"
 
@@ -32,3 +32,37 @@ jobs:
 
       - name: Run Pytest
         run: pytest -v
+
+      - name: Create CI model artifacts
+        run: |
+          python -c "import joblib; from pathlib import Path; Path('models').mkdir(exist_ok=True); joblib.dump(object(), 'models/xgboost.joblib'); joblib.dump(object(), 'models/preprocessor.joblib')"
+
+      - name: Build Docker image
+        run: docker build -t loan-default-prediction:ci .
+
+      - name: Start Docker container
+        run: |
+          docker run -d \
+            --name loan-default-api \
+            -p 8000:8000 \
+            loan-default-prediction:ci
+
+      - name: Wait for API
+        run: |
+          for i in {1..30}; do
+            if curl --fail --silent http://localhost:8000/; then
+              echo
+              echo "API is healthy."
+              exit 0
+            fi
+            echo "Waiting for API..."
+            sleep 2
+          done
+
+          echo "API failed to become healthy."
+          docker logs loan-default-api
+          exit 1
+
+      - name: Stop Docker container
+        if: always()
+        run: docker rm -f loan-default-api
