@@ -1,13 +1,34 @@
+import importlib
+
+import pytest
 from fastapi.testclient import TestClient
 
-from loan_default_prediction import api
+
+@pytest.fixture
+def api_client(monkeypatch):
+    """Create a test client without requiring trained model files."""
+
+    monkeypatch.setattr(
+        "loan_default_prediction.predict.load_model",
+        lambda: object(),
+    )
+
+    monkeypatch.setattr(
+        "loan_default_prediction.predict.load_preprocessor",
+        lambda: object(),
+    )
+
+    import loan_default_prediction.api as api
+
+    importlib.reload(api)
+
+    return TestClient(api.app), api
 
 
-client = TestClient(api.app)
-
-
-def test_home() -> None:
+def test_home(api_client) -> None:
     """Test the API health/root endpoint."""
+    client, _ = api_client
+
     response = client.get("/")
 
     assert response.status_code == 200
@@ -16,8 +37,10 @@ def test_home() -> None:
     }
 
 
-def test_predict(monkeypatch) -> None:
+def test_predict(api_client, monkeypatch) -> None:
     """Test the prediction endpoint."""
+    client, api = api_client
+
     def mock_predict_new_loan(model, preprocessor, loan_data):
         assert "co-applicant_credit_type" in loan_data
         assert "co_applicant_credit_type" not in loan_data
@@ -66,8 +89,10 @@ def test_predict(monkeypatch) -> None:
     }
 
 
-def test_predict_validation_error() -> None:
+def test_predict_validation_error(api_client) -> None:
     """Test validation when a required field is missing."""
+    client, _ = api_client
+
     payload = {
         "ID": 100001,
         "year": 2020,
