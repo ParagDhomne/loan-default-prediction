@@ -1,29 +1,33 @@
 # Loan Default Prediction
 
-An end-to-end machine learning project for predicting the probability of loan default. The project covers data preprocessing, leakage detection, model training and comparison, threshold optimization, automated testing, REST API deployment with FastAPI, and containerization with Docker.
+An end-to-end machine learning project for predicting the probability of loan default. The project covers data preprocessing, target leakage investigation, feature preparation, model comparison, threshold optimization, automated testing, REST API development with FastAPI, Docker containerization, and Git-based version control.
+
+---
 
 ## Project Overview
 
 Loan default prediction is a binary classification problem where the objective is to identify borrowers who are likely to default on their loans.
 
-This project was developed as a production-oriented machine learning pipeline rather than only a notebook-based experiment.
+This project was developed as a **production-oriented machine learning application**, going beyond model training to include data validation, leakage analysis, reproducible preprocessing, model evaluation, API development, automated testing, and containerization.
 
 ### Key Objectives
 
 * Build a reproducible machine learning pipeline
 * Perform data preprocessing and feature preparation
-* Identify and remove target leakage
+* Investigate and remove target leakage
 * Compare multiple classification algorithms
-* Select and evaluate the best-performing model
+* Select the best-performing model
 * Optimize the classification threshold
 * Expose predictions through a REST API
 * Containerize the application using Docker
 * Add automated tests using Pytest
+* Maintain the project using Git and GitHub
 
 ---
 
 ## Machine Learning Workflow
 
+```text
 Raw Data
    |
    v
@@ -66,13 +70,16 @@ Model Evaluation
 Threshold Optimization
    |
    v
-Final XGBoost Model
+Selected XGBoost Model
    |
    v
-FastAPI
+FastAPI REST API
    |
    v
-Docker---
+Docker Container
+```
+
+---
 
 ## Dataset
 
@@ -86,34 +93,50 @@ Status
 1 → Default
 ```
 
-Target distribution:
+### Target Distribution
 
 | Status | Records |
-| ------ | ------: |
-| 0      | 112,031 |
-| 1      |  36,639 |
+| -----: | ------: |
+|      0 | 112,031 |
+|      1 |  36,639 |
 
-The dataset contains numerical and categorical borrower/loan characteristics such as loan amount, income, credit score, LTV, DTI ratio, loan type, loan purpose, occupancy type, and other loan attributes.
+The dataset contains both numerical and categorical loan and borrower characteristics, including:
+
+* Loan amount
+* Income
+* Credit score
+* Property value
+* Loan-to-value ratio (LTV)
+* Debt-to-income ratio (DTI)
+* Loan type
+* Loan purpose
+* Occupancy type
+* Credit-related attributes
+* Other loan characteristics
 
 ---
 
 ## Data Leakage Investigation
 
-A major part of this project was identifying features that could leak information about the target.
+One of the most important parts of this project was investigating unexpectedly high model performance.
 
-Initial experiments produced unrealistically high performance, including models achieving approximately **100% accuracy and ROC-AUC**.
+Initial experiments produced **unrealistically high results**, with Random Forest and XGBoost reaching approximately **100% accuracy and ROC-AUC**.
 
-Further investigation revealed that some features were extremely strongly associated with the target through missing-value patterns or direct relationships.
+Instead of accepting these results, a leakage investigation was performed.
+
+### Findings
+
+Several features showed suspicious relationships with the target through missing-value patterns or direct associations.
 
 For example:
 
 * `Interest_rate_spread` was missing for essentially all default cases.
-* `rate_of_interest` had a very strong target-associated missingness pattern.
+* `rate_of_interest` showed a very strong target-associated missingness pattern.
 * `Upfront_charges` also showed a strong missingness relationship.
 * `credit_type` showed a high individual AUC.
-* Several other categorical features contained suspicious patterns.
+* Several other features contained suspicious target-related patterns.
 
-The leakage investigation was documented under:
+The investigation scripts are stored under:
 
 ```text
 references/
@@ -124,6 +147,47 @@ references/
 ```
 
 After removing leakage and leakage-proxy features, model performance dropped to a much more realistic level.
+
+This was an important lesson from the project:
+
+> Extremely high model performance should always be investigated for possible data leakage before considering the model production-ready.
+
+---
+
+## Feature Selection
+
+The final training pipeline removes features identified as leakage or leakage proxies.
+
+The removed features include:
+
+```text
+Interest_rate_spread
+Upfront_charges
+rate_of_interest
+credit_type
+construction_type
+Secured_by
+Security_Type
+age
+submission_of_application
+```
+
+The final training dataset contains **24 input features** after leakage-feature removal.
+
+The preprocessing pipeline handles:
+
+### Numerical Features
+
+* Median imputation
+* Standard scaling
+
+### Categorical Features
+
+* Most-frequent imputation
+* One-hot encoding
+* Unknown-category handling
+
+The fitted preprocessing pipeline is saved separately so that the same transformations can be applied during API prediction.
 
 ---
 
@@ -143,7 +207,7 @@ Three classification algorithms were evaluated:
 | Random Forest       |     89.21% |     92.60% |     61.09% |     73.62% |     88.28% |
 | Logistic Regression |     78.63% |     67.98% |     25.12% |     36.69% |     73.69% |
 
-XGBoost achieved the best overall F1 score and ROC-AUC among the evaluated models and was selected as the final model.
+XGBoost achieved the best overall F1 score and ROC-AUC among the evaluated models and was therefore selected as the final model.
 
 ---
 
@@ -160,7 +224,7 @@ The default classification threshold of `0.50` was evaluated against several low
 |      0.30 |     81.26% |     69.92% |     75.17% |
 |      0.25 |     75.59% |     72.48% |     74.00% |
 
-A threshold of **0.40** was selected because it provided the highest F1 score among the evaluated thresholds while maintaining strong precision and improving recall.
+A threshold of **0.40** was selected because it produced the highest F1 score among the evaluated thresholds while maintaining strong precision and improving recall.
 
 The threshold is configured in:
 
@@ -174,13 +238,15 @@ XGBOOST_THRESHOLD = 0.40
 
 ---
 
-## Final Model
+## Selected Final Model
 
-The final production model is:
+The selected final model is:
 
 ```text
 XGBoost Classifier
 ```
+
+The model achieved the best overall F1 score and ROC-AUC among the evaluated models and is used by the prediction API.
 
 The trained model and preprocessing pipeline are stored locally as:
 
@@ -194,9 +260,9 @@ Model binaries are intentionally excluded from Git using `.gitignore`.
 
 ---
 
-## API
+## REST API
 
-The project provides a REST API using FastAPI.
+The project provides a REST API using **FastAPI**.
 
 ### Start the API
 
@@ -204,7 +270,7 @@ The project provides a REST API using FastAPI.
 uvicorn loan_default_prediction.api:app --host 0.0.0.0 --port 8000
 ```
 
-The interactive API documentation is available at:
+The interactive Swagger documentation is available at:
 
 ```text
 http://localhost:8000/docs
@@ -216,7 +282,7 @@ http://localhost:8000/docs
 POST /predict
 ```
 
-Example request:
+### Example Request
 
 ```json
 {
@@ -247,7 +313,7 @@ Example request:
 }
 ```
 
-Example response:
+### Example Response
 
 ```json
 {
@@ -256,19 +322,24 @@ Example response:
 }
 ```
 
+The API returns both:
+
+* Estimated probability of default
+* Final classification based on the configured threshold
+
 ---
 
 ## Docker
 
 The application is containerized using Docker.
 
-### Build the image
+### Build the Docker Image
 
 ```powershell
 docker build -t loan-default-prediction .
 ```
 
-### Run the container
+### Run the Container
 
 ```powershell
 docker run --name loan-default-api -p 8000:8000 loan-default-prediction
@@ -280,17 +351,19 @@ The API can then be accessed at:
 http://localhost:8000/docs
 ```
 
-### Stop and remove the container
+### Stop and Remove the Container
 
 ```powershell
 docker rm -f loan-default-api
 ```
 
+The Dockerized application was successfully tested locally using Docker Desktop.
+
 ---
 
 ## Testing
 
-The project includes automated tests using Pytest.
+The project includes an automated test suite using **Pytest**.
 
 Run:
 
@@ -304,17 +377,44 @@ Current test status:
 24 passed
 ```
 
-The test suite covers:
+### Test Coverage Includes
 
-* API endpoints
+* API health endpoint
+* Prediction endpoint
 * API validation
 * Dataset loading
 * Dataset validation
-* Feature preparation
-* Preprocessing
+* Duplicate-column validation
+* Dataset summary
+* Processed-data saving
+* Feature loading
+* Feature/target separation
+* Feature-type identification
+* Preprocessing creation
+* Preprocessor fitting and transformation
 * Model loading
-* Prediction
+* Preprocessor loading
+* Loan prediction
+* New-loan prediction
 * Classification threshold behavior
+
+---
+
+## Code Quality
+
+The project also uses **Ruff** for code quality and import checking.
+
+Run:
+
+```powershell
+ruff check .
+```
+
+Current status:
+
+```text
+All checks passed!
+```
 
 ---
 
@@ -374,18 +474,22 @@ loan-default-prediction/
 
 ## Technologies Used
 
-* Python
-* Pandas
-* NumPy
-* Scikit-learn
-* XGBoost
-* FastAPI
-* Pydantic
-* Uvicorn
-* Joblib
-* Pytest
-* Docker
-* Git
+| Technology   | Purpose                              |
+| ------------ | ------------------------------------ |
+| Python       | Core programming language            |
+| Pandas       | Data manipulation                    |
+| NumPy        | Numerical computing                  |
+| Scikit-learn | Preprocessing and machine learning   |
+| XGBoost      | Final classification model           |
+| FastAPI      | REST API                             |
+| Pydantic     | API data validation                  |
+| Uvicorn      | API server                           |
+| Joblib       | Model serialization                  |
+| Pytest       | Automated testing                    |
+| Ruff         | Code quality                         |
+| Docker       | Application containerization         |
+| Git          | Version control                      |
+| GitHub       | Repository and project collaboration |
 
 ---
 
@@ -393,13 +497,55 @@ loan-default-prediction/
 
 This project demonstrates an end-to-end machine learning workflow beyond simply training a model.
 
-The most important lessons from the project were:
+### 1. High Performance Must Be Investigated
 
-* High model performance should always be investigated for possible leakage.
-* Missing-value patterns can themselves contain target leakage.
-* Model selection should consider more than accuracy.
-* Classification thresholds can be adjusted depending on the business objective.
-* A production ML project requires testing, reproducibility, API design, and deployment considerations in addition to model training.
+The initial models achieved nearly perfect performance. Investigating the cause revealed target leakage and leakage-proxy features.
+
+### 2. Missing Values Can Contain Information
+
+Missing-value patterns can sometimes reveal information about the target and create a form of data leakage.
+
+### 3. Accuracy Is Not Enough
+
+The project evaluates:
+
+* Accuracy
+* Precision
+* Recall
+* F1 score
+* ROC-AUC
+
+This provides a more complete view of classification performance.
+
+### 4. Classification Threshold Matters
+
+Changing the classification threshold from `0.50` to `0.40` improved the F1 score and increased recall.
+
+### 5. Production ML Requires More Than a Model
+
+The project includes:
+
+```text
+Data
+ ↓
+Preprocessing
+ ↓
+Leakage Investigation
+ ↓
+Model Training
+ ↓
+Evaluation
+ ↓
+Threshold Optimization
+ ↓
+Testing
+ ↓
+FastAPI
+ ↓
+Docker
+ ↓
+GitHub
+```
 
 ---
 
@@ -407,23 +553,44 @@ The most important lessons from the project were:
 
 Potential future improvements include:
 
+* Cloud deployment
 * Hyperparameter optimization using cross-validation
-* Model explainability using SHAP
+* SHAP-based model explainability
 * Feature importance visualization
 * Experiment tracking
 * CI/CD pipeline improvements
 * Model monitoring
 * Prediction logging
-* Cloud deployment
 * Automated model retraining
-* API authentication and production security
+* API authentication
+* Production security
+* Performance monitoring
 
 ---
 
 ## Project Status
 
-**Status: Completed core ML pipeline and deployment**
+**Status: Core project completed**
 
-The current implementation includes the complete machine learning pipeline, leakage investigation, final model, REST API, automated tests, Docker deployment, and Git-based project structure.
+The project currently includes:
 
-The next stage is further documentation, visualization, and portfolio/GitHub polishing.
+* End-to-end machine learning pipeline
+* Data preprocessing and feature preparation
+* Target leakage investigation and removal
+* Logistic Regression, Random Forest, and XGBoost comparison
+* XGBoost threshold optimization
+* FastAPI REST API
+* Automated testing with Pytest
+* Docker containerization
+* Git version control
+* GitHub repository and documentation
+
+### Next Stage
+
+The next development stage will focus on:
+
+* Cloud deployment
+* Model explainability
+* Visualization and monitoring
+* CI/CD improvements
+* Production security
