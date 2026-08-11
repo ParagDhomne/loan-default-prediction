@@ -489,10 +489,8 @@ def main():
         y_test,
     )
 
-    xgb_model = models["XGBoost"]
-
     threshold_results = evaluate_thresholds(
-    xgb_model,
+    tuned_xgb,
     X_test_processed,
     y_test,
     )
@@ -522,11 +520,6 @@ def main():
         y_test,
     )
 
-    # 7. Save models
-    save_models(
-        models,
-        preprocessor,
-    )
 
     # 7. Save models
     save_models(
